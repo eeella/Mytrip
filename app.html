@@ -2684,6 +2684,25 @@ $('[data-range]').addEventListener('input', function (e) { setDay(+e.target.valu
     preloadGpx();
     void end;
 })();
+
+// ======== 自動更新：開啟或切回 app 時比對線上版本，舊了就自動重新載入 ========
+// 每次推新版都要把 APP_BUILD 改成新的值，手機才會知道有新版
+var APP_BUILD = '20261211-2';
+function checkUpdate() {
+    if (!/^https?:/.test(location.protocol) || navigator.onLine === false) return;
+    fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (t) {
+            var m = t.match(/var APP_BUILD = '([^']+)'/);
+            if (!m || m[1] === APP_BUILD) return;
+            if (sessionStorage.getItem('reloadedFor') === m[1]) return;   // 同一版只自動重載一次，避免無限重整
+            sessionStorage.setItem('reloadedFor', m[1]);
+            location.replace(location.pathname + '?v=' + m[1] + location.hash);
+        })
+        .catch(function () {});
+}
+checkUpdate();
+document.addEventListener('visibilitychange', function () { if (!document.hidden) checkUpdate(); });
 </script>
 </body>
 </html>
